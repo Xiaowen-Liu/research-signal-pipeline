@@ -59,3 +59,21 @@ def test_report_cannot_overwrite_database(tmp_path):
         lambda request: pytest.fail("Must fail before requesting data")
     )) as client, pytest.raises(ValueError, match="differ"):
         run_pipeline("example/product", 10, tmp_path / "raw", database, database, client)
+
+
+def test_report_failure_keeps_committed_data_and_explains_recovery(tmp_path, monkeypatch):
+    database = tmp_path / "signals.duckdb"
+    output = tmp_path / "report.json"
+    output.write_text("previous report")
+
+    def fail_publish(*args):
+        raise OSError("Disk full")
+
+    monkeypatch.setattr("research_signal_pipeline.run.write_json_atomic", fail_publish)
+    with httpx.Client(transport=httpx.MockTransport(
+        lambda request: httpx.Response(200, json=[issue()])
+    )) as client, pytest.raises(RuntimeError, match="Database load succeeded"):
+        run_pipeline("example/product", 10, tmp_path / "raw", database, output, client)
+    with duckdb.connect(str(database)) as connection:
+        assert connection.execute("SELECT count(*) FROM issues").fetchone() == (1,)
+    assert output.read_text() == "previous report"

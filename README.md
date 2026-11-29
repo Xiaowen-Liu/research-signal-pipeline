@@ -23,6 +23,23 @@ destination. Reports include the raw run path, requested limit and extracted cou
 Empty or invalid extractions fail without replacing an existing report; raw evidence is
 preserved for diagnosis. A previous report is a previous successful result, not a new run.
 
+Report publishing uses a temporary file in the destination directory followed by atomic
+replacement. A failed write leaves the previous report intact. Both report commands reject
+database/WAL destinations and existing symlink or hard-link aliases to the database.
+The pipeline also keeps database/report outputs outside its raw evidence directory.
+
+Database commit and report publication are separate steps. If publication fails after
+loading, the command reports that data was committed and identifies the raw run. Recover
+without another API call using:
+
+```bash
+python -m research_signal_pipeline.report --database data/processed/signals.duckdb --repository open-webui/open-webui --output data/processed/report.json
+```
+
+This regenerates the corpus report; extraction metadata in a pipeline-generated report is
+not reconstructed by the standalone report command. The tool assumes one local writer;
+concurrent writers and power-loss durability across the database and report are not promised.
+
 To replay an existing extraction without fetching again:
 
 ```bash

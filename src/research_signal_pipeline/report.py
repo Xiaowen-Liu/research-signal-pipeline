@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 import duckdb
+
+from research_signal_pipeline.output import validate_output, write_json_atomic
 
 
 def build_report(database: Path, repository: str) -> dict:
@@ -83,9 +84,9 @@ def main() -> None:
     parser.add_argument("--repository", required=True)
     parser.add_argument("--output", type=Path, default=Path("data/processed/report.json"))
     args = parser.parse_args()
+    validate_output(args.output, args.database)
     report = build_report(args.database, args.repository)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    write_json_atomic(args.output, report)
     print(f"Wrote {report['coverage']['issue_count']}-issue report to {args.output}")
 
 

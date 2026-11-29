@@ -8,6 +8,7 @@ import httpx
 
 from research_signal_pipeline.extract import DEFAULT_REPOSITORY, fetch_issues, save_raw_records
 from research_signal_pipeline.load import load_run
+from research_signal_pipeline.output import validate_output, write_json_atomic
 from research_signal_pipeline.report import build_report
 
 
@@ -16,8 +17,7 @@ def run_pipeline(
     client: httpx.Client,
 ) -> dict:
     """Preserve an extraction and publish a report only after validated loading succeeds."""
-    if report_path.resolve() == database.resolve():
-        raise ValueError("Report output must differ from database path")
+    validate_output(report_path, database, raw_dir)
     records = fetch_issues(repository, limit, client)
     run_dir = save_raw_records(records, repository, raw_dir)
     if not records:
@@ -29,8 +29,14 @@ def run_pipeline(
         "requested_limit": limit,
         "extracted_issue_count": count,
     }
-    report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    try:
+        write_json_atomic(report_path, report)
+    except OSError as error:
+        raise RuntimeError(
+            f"Database load succeeded at {database}, but report publication failed. "
+            f"Raw run: {run_dir}. Retry research_signal_pipeline.report with "
+            f"--database {database} --repository {repository} --output {report_path}."
+        ) from error
     return {"extracted_issue_count": count,
             "stored_issue_count": report["coverage"]["issue_count"],
             "database": str(database), "report": str(report_path), "raw_run": str(run_dir)}
