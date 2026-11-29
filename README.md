@@ -16,6 +16,13 @@ python -m research_signal_pipeline.run --repository open-webui/open-webui --limi
 pytest -q
 ```
 
+The run command now produces raw JSON, the DuckDB snapshot and
+`data/processed/report.json` in one invocation. Its JSON console summary distinguishes
+issues extracted this run from all stored issues. Use `--report PATH` to choose the report
+destination. Reports include the raw run path, requested limit and extracted count.
+Empty or invalid extractions fail without replacing an existing report; raw evidence is
+preserved for diagnosis. A previous report is a previous successful result, not a new run.
+
 To replay an existing extraction without fetching again:
 
 ```bash
