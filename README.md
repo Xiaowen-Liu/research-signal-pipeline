@@ -110,8 +110,27 @@ An empty completed window is a valid extraction and its manifest is preserved.
 
 Replay the resulting run with the load command if needed. The existing accumulated-database
 report still describes the whole stored corpus, not this window: do not use it to compare
-windows. Window-scoped reporting and comparison are the next stage. This collector can be
+windows. This collector can be
 expensive for older windows because it starts from the newest issues.
+
+## Compare creation windows
+
+```bash
+python -m research_signal_pipeline.compare <earlier-run-folder> <later-run-folder> --output data/processed/window-comparison.json
+```
+
+The output path must be a new file outside both source runs; omit it to print JSON.
+Comparison validates each preserved raw run without reading the accumulated database.
+It requires completed creation-window traversal metadata, matching repositories, equal
+durations and ordered non-overlapping windows. Every normalized record must fall within
+the declared bounds. Duplicate manifest entries, PR records and inconsistent coverage
+metadata are rejected. A completed empty window is valid; relative change from zero is null.
+
+Reports contain per-window counts, missing-label counts, label shares and source links,
+plus absolute and relative changes in observed issue counts. Those are descriptive
+observations, not proof of pain-point growth or statistical significance. Deletions,
+transfers and different observation times can affect visibility and label maturity.
+These local manifests are validation inputs, not cryptographic proof of API completeness.
 
 ## Generate a corpus report
 

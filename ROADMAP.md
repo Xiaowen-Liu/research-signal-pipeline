@@ -66,7 +66,9 @@ Interview focus: observability, state transitions, idempotency and recovery desi
 Implemented first increment: a separate creation-window extraction CLI with explicit UTC
 half-open boundaries, API traversal metadata, deduplication and hard page/issue budgets.
 It refuses truncated traversals. Corpus reports remain unscoped to individual windows;
-window-specific reporting and comparisons are not yet implemented.
+window-specific raw-run reports and equal-duration comparisons are now implemented.
+Comparisons reject incomplete, mismatched, overlapping or out-of-window cohorts and
+report observed issue-volume changes with explicit survivorship/observation-time limits.
 
 Compare bounded recently-updated sampling with creation-time windows. Implement explicit
 UTC half-open creation windows and coverage metadata if they support a complete, bounded
