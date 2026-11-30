@@ -40,6 +40,18 @@ This regenerates the corpus report; extraction metadata in a pipeline-generated 
 not reconstructed by the standalone report command. The tool assumes one local writer;
 concurrent writers and power-loss durability across the database and report are not promised.
 
+Report destinations are also checked against raw record paths already stored in the
+database, across all repositories. Destinations inside those run folders and existing
+hard-link aliases to raw records are rejected. This protects prior runs even if a later
+pipeline invocation uses a different `--raw-dir`.
+
+The loader accepts only positive integer issue numbers and derives record filenames from
+them, rather than following manifest-supplied paths. Resolved manifest/record paths must
+remain inside the selected run directory, and the database must be outside that directory.
+Relocated intact run folders remain supported. These checks assume a trusted local
+single-writer filesystem; they do not defend against another process changing links
+between validation and file access.
+
 To replay an existing extraction without fetching again:
 
 ```bash

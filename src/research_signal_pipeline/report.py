@@ -7,7 +7,7 @@ from pathlib import Path
 
 import duckdb
 
-from research_signal_pipeline.output import validate_output, write_json_atomic
+from research_signal_pipeline.output import validate_evidence_output, write_json_atomic
 
 
 def build_report(database: Path, repository: str) -> dict:
@@ -84,7 +84,7 @@ def main() -> None:
     parser.add_argument("--repository", required=True)
     parser.add_argument("--output", type=Path, default=Path("data/processed/report.json"))
     args = parser.parse_args()
-    validate_output(args.output, args.database)
+    validate_evidence_output(args.output, args.database)
     report = build_report(args.database, args.repository)
     write_json_atomic(args.output, report)
     print(f"Wrote {report['coverage']['issue_count']}-issue report to {args.output}")

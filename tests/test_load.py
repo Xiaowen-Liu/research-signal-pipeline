@@ -17,6 +17,39 @@ def make_run(tmp_path: Path) -> Path:
     }], "example/product", tmp_path / "raw")
 
 
+@pytest.mark.parametrize("number", ["../../outside", "1", True, 0, -1])
+def test_untrusted_manifest_numbers_rejected_before_database_creation(tmp_path, number):
+    run = make_run(tmp_path)
+    manifest_path = run / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["records"][0]["issue_number"] = number
+    manifest_path.write_text(json.dumps(manifest))
+    database = tmp_path / "signals.duckdb"
+    with pytest.raises(ValueError, match="positive integer"):
+        load_run(run, database)
+    assert not database.exists()
+
+
+@pytest.mark.parametrize("filename", ["manifest.json", "issues/1.json"])
+def test_raw_symlink_cannot_escape_run(tmp_path, filename):
+    run = make_run(tmp_path)
+    source = run / filename
+    outside = tmp_path / "outside.json"
+    outside.write_bytes(source.read_bytes())
+    source.unlink()
+    source.symlink_to(outside)
+    with pytest.raises(ValueError, match="inside the raw run"):
+        load_run(run, tmp_path / "signals.duckdb")
+
+
+def test_database_cannot_replace_raw_run_artifacts(tmp_path):
+    run = make_run(tmp_path)
+    manifest = (run / "manifest.json").read_bytes()
+    with pytest.raises(ValueError, match="outside the raw run"):
+        load_run(run, run / "manifest.json")
+    assert (run / "manifest.json").read_bytes() == manifest
+
+
 def test_replay_and_update_replace_labels_without_duplicates(tmp_path):
     run = make_run(tmp_path)
     database = tmp_path / "signals.duckdb"

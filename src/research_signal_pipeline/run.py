@@ -8,7 +8,11 @@ import httpx
 
 from research_signal_pipeline.extract import DEFAULT_REPOSITORY, fetch_issues, save_raw_records
 from research_signal_pipeline.load import load_run
-from research_signal_pipeline.output import validate_output, write_json_atomic
+from research_signal_pipeline.output import (
+    validate_evidence_output,
+    validate_output,
+    write_json_atomic,
+)
 from research_signal_pipeline.report import build_report
 
 
@@ -18,6 +22,8 @@ def run_pipeline(
 ) -> dict:
     """Preserve an extraction and publish a report only after validated loading succeeds."""
     validate_output(report_path, database, raw_dir)
+    if database.exists():
+        validate_evidence_output(report_path, database)
     records = fetch_issues(repository, limit, client)
     run_dir = save_raw_records(records, repository, raw_dir)
     if not records:

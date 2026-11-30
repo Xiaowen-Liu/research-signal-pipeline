@@ -21,7 +21,11 @@ def timestamp(value: str) -> datetime:
 
 
 def normalize_run(run_dir: Path) -> tuple[list[tuple], list[tuple]]:
-    manifest = json.loads((run_dir / "manifest.json").read_text())
+    run_dir = run_dir.resolve()
+    manifest_path = run_dir / "manifest.json"
+    if not manifest_path.resolve().is_relative_to(run_dir):
+        raise ValueError("Manifest must stay inside the raw run directory")
+    manifest = json.loads(manifest_path.read_text())
     repository = manifest["repository"]
     ingested_at = timestamp(manifest["ingested_at"])
     entries = manifest["records"]
@@ -31,7 +35,12 @@ def normalize_run(run_dir: Path) -> tuple[list[tuple], list[tuple]]:
     labels_by_id: dict[int, set[str]] = {}
     urls: dict[str, int] = {}
     for entry in entries:
-        path = run_dir / "issues" / f'{entry["issue_number"]}.json'
+        number = entry["issue_number"]
+        if type(number) is not int or number < 1:
+            raise ValueError("Issue number must be a positive integer")
+        path = run_dir / "issues" / f"{number}.json"
+        if not path.resolve().is_relative_to(run_dir):
+            raise ValueError("Raw record must stay inside the raw run directory")
         record = json.loads(path.read_text())
         if "pull_request" in record:
             continue
@@ -71,6 +80,8 @@ def normalize_run(run_dir: Path) -> tuple[list[tuple], list[tuple]]:
 
 
 def load_run(run_dir: Path, database_path: Path) -> int:
+    if database_path.resolve().is_relative_to(run_dir.resolve()):
+        raise ValueError("Database must be outside the raw run directory")
     rows, labels = normalize_run(run_dir)
     initialize_database(database_path)
     with duckdb.connect(str(database_path)) as connection:

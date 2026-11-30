@@ -5,6 +5,22 @@ import os
 import tempfile
 from pathlib import Path
 
+import duckdb
+
+
+def validate_evidence_output(output: Path, database: Path) -> None:
+    """Reject report destinations inside any stored raw run, across repositories."""
+    validate_output(output, database)
+    target = output.resolve()
+    with duckdb.connect(str(database), read_only=True) as connection:
+        paths = connection.execute("SELECT DISTINCT raw_json_path FROM issues").fetchall()
+    for (raw_path,) in paths:
+        raw = Path(raw_path).resolve()
+        same_file = output.exists() and raw.exists() and output.samefile(raw)
+        inside_run = raw.parent.name == "issues" and target.is_relative_to(raw.parent.parent)
+        if target == raw or same_file or inside_run:
+            raise ValueError("Report must not overwrite stored raw evidence")
+
 
 def validate_output(output: Path, database: Path, raw_dir: Path | None = None) -> None:
     target = output.resolve()

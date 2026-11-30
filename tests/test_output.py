@@ -6,6 +6,26 @@ import pytest
 from research_signal_pipeline.output import validate_output, write_json_atomic
 
 
+@pytest.mark.parametrize("destination", ["record", "manifest", "new", "alias"])
+def test_reports_protect_stored_evidence_across_repositories(tmp_path, destination):
+    from test_load import make_run
+
+    from research_signal_pipeline.load import load_run
+    from research_signal_pipeline.output import validate_evidence_output
+
+    run = make_run(tmp_path)
+    database = tmp_path / "signals.duckdb"
+    load_run(run, database)
+    outputs = {"record": run / "issues/1.json", "manifest": run / "manifest.json",
+               "new": run / "new-report.json", "alias": tmp_path / "alias.json"}
+    if destination == "alias":
+        os.link(run / "issues/1.json", outputs["alias"])
+    before = (run / "issues/1.json").read_bytes()
+    with pytest.raises(ValueError, match="stored raw evidence"):
+        validate_evidence_output(outputs[destination], database)
+    assert (run / "issues/1.json").read_bytes() == before
+
+
 def test_publish_failure_preserves_old_report_and_cleans_temporary(tmp_path, monkeypatch):
     output = tmp_path / "report.json"
     output.write_text('{"previous": true}\n')

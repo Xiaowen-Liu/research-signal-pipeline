@@ -26,6 +26,12 @@ representative user pain points, persistent impact or unbiased growth trends.
 
 ## 1. Finish the reliability audit
 
+Completed checks: atomic report publication with failure injection; database/WAL output
+aliases; raw-run output protection in both report paths; manifest issue-number validation;
+resolved-path confinement for raw manifests and records; explicit post-commit report recovery.
+Regression tests cover these boundaries. The audit remains scoped to a trusted local
+single-writer environment; concurrent filesystem mutation is not a supported threat model.
+
 Check path handling across every CLI, raw-manifest trust boundaries, output collisions,
 partial failures, timestamp/identity validation and repeatability. Fix reproducible problems
 before expanding analytical capabilities. Avoid adding abstractions without a concrete need.
