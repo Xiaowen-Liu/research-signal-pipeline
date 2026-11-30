@@ -40,6 +40,23 @@ This regenerates the corpus report; extraction metadata in a pipeline-generated 
 not reconstructed by the standalone report command. The tool assumes one local writer;
 concurrent writers and power-loss durability across the database and report are not promised.
 
+## Run diagnostics
+
+The pipeline CLI writes a new operational JSON record under `data/processed/runs/`.
+Override it with `--run-log PATH` (the path must not already exist). Records include run ID,
+UTC start/end timestamps, elapsed time, sampling mode, requested limit, final stage,
+extracted/stored counts on success and explicit database-commit/report-publication flags.
+Stages are preflight, extract, preserve_raw, validate_and_load, build_report and publish_report.
+Validation and loading share a stage because the loader exposes a single transactional operation.
+
+Counts describe unique extracted issues and the accumulated stored corpus, not rows changed
+by an upsert. Logs contain exception types, not exception messages, issue bodies or API responses.
+A caught failure records the failed stage and re-raises the original error. Failure to publish
+the final log emits a warning without masking the pipeline outcome. Initial log failure stops
+the run before extraction. A log left `running` means completion is unknown (for example after
+process termination); it is not proof that the database is unchanged. There is no automatic
+retry based solely on that status. Analytical report contents remain independent of timings.
+
 Report destinations are also checked against raw record paths already stored in the
 database, across all repositories. Destinations inside those run folders and existing
 hard-link aliases to raw records are rejected. This protects prior runs even if a later

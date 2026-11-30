@@ -45,6 +45,11 @@ the distinction between atomicity and durability.
 
 ## 2. Make runs observable and recoverable
 
+Implemented: CLI per-run JSON records with final stage, timestamps, duration, unique extraction
+and corpus counts, explicit commit/publication flags and redacted exception types. Tests inject
+upstream, validation and post-commit failures. Running records after abrupt termination remain
+unknown outcomes; automatic crash reconciliation and stage checkpoints are deferred.
+
 Add structured per-run metadata: run identifier, repository, requested limit, sampling mode,
 start/end times, stage status and counts. Distinguish extracted, accepted, skipped and stored
 records. Link successful artifacts to the run and make failed stages diagnosable without

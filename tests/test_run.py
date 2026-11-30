@@ -77,3 +77,47 @@ def test_report_failure_keeps_committed_data_and_explains_recovery(tmp_path, mon
     with duckdb.connect(str(database)) as connection:
         assert connection.execute("SELECT count(*) FROM issues").fetchone() == (1,)
     assert output.read_text() == "previous report"
+
+
+@pytest.mark.parametrize("failure", [None, "extract", "validate", "publish"])
+def test_run_log_identifies_failure_boundary_without_issue_contents(tmp_path, monkeypatch, failure):
+    log = tmp_path / "run.json"
+    secret = "PRIVATE_BODY_MARKER"
+
+    def handler(request):
+        if failure == "extract":
+            return httpx.Response(429, json={"message": secret})
+        return httpx.Response(200, json=[dict(issue(), body=secret,
+                                            title=" " if failure == "validate" else "Valid")])
+
+    if failure == "publish":
+        def fail_report(database, repository):
+            raise OSError(secret)
+        monkeypatch.setattr("research_signal_pipeline.run.build_report", fail_report)
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        if failure:
+            with pytest.raises((ValueError, OSError, httpx.HTTPStatusError)):
+                run_pipeline("example/product", 10, tmp_path / "raw", tmp_path / "db.duckdb",
+                             tmp_path / "report.json", client, run_log=log)
+        else:
+            run_pipeline("example/product", 10, tmp_path / "raw", tmp_path / "db.duckdb",
+                         tmp_path / "report.json", client, run_log=log)
+    metadata = json.loads(log.read_text())
+    assert secret not in log.read_text()
+    assert metadata["status"] == ("failed" if failure else "succeeded")
+    assert metadata["database_committed"] == (failure in {None, "publish"})
+    assert metadata["report_published"] == (failure is None)
+    assert metadata["stage"] == {
+        None: "complete", "extract": "extract", "validate": "validate_and_load",
+        "publish": "build_report",
+    }[failure]
+    assert metadata["elapsed_seconds"] >= 0
+
+
+def test_run_log_cannot_overwrite_previous_run(tmp_path):
+    log = tmp_path / "run.json"
+    log.write_text("previous")
+    with httpx.Client() as client, pytest.raises(ValueError, match="new file"):
+        run_pipeline("example/product", 10, tmp_path / "raw", tmp_path / "db.duckdb",
+                     tmp_path / "report.json", client, run_log=log)
+    assert log.read_text() == "previous"
