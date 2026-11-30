@@ -16,6 +16,59 @@ python -m research_signal_pipeline.run --repository open-webui/open-webui --limi
 pytest -q
 ```
 
+The run command now produces raw JSON, the DuckDB snapshot and
+`data/processed/report.json` in one invocation. Its JSON console summary distinguishes
+issues extracted this run from all stored issues. Use `--report PATH` to choose the report
+destination. Reports include the raw run path, requested limit and extracted count.
+Empty or invalid extractions fail without replacing an existing report; raw evidence is
+preserved for diagnosis. A previous report is a previous successful result, not a new run.
+
+Report publishing uses a temporary file in the destination directory followed by atomic
+replacement. A failed write leaves the previous report intact. Both report commands reject
+database/WAL destinations and existing symlink or hard-link aliases to the database.
+The pipeline also keeps database/report outputs outside its raw evidence directory.
+
+Database commit and report publication are separate steps. If publication fails after
+loading, the command reports that data was committed and identifies the raw run. Recover
+without another API call using:
+
+```bash
+python -m research_signal_pipeline.report --database data/processed/signals.duckdb --repository open-webui/open-webui --output data/processed/report.json
+```
+
+This regenerates the corpus report; extraction metadata in a pipeline-generated report is
+not reconstructed by the standalone report command. The tool assumes one local writer;
+concurrent writers and power-loss durability across the database and report are not promised.
+
+## Run diagnostics
+
+The pipeline CLI writes a new operational JSON record under `data/processed/runs/`.
+Override it with `--run-log PATH` (the path must not already exist). Records include run ID,
+UTC start/end timestamps, elapsed time, sampling mode, requested limit, final stage,
+extracted/stored counts on success and explicit database-commit/report-publication flags.
+Stages are preflight, extract, preserve_raw, validate_and_load, build_report and publish_report.
+Validation and loading share a stage because the loader exposes a single transactional operation.
+
+Counts describe unique extracted issues and the accumulated stored corpus, not rows changed
+by an upsert. Logs contain exception types, not exception messages, issue bodies or API responses.
+A caught failure records the failed stage and re-raises the original error. Failure to publish
+the final log emits a warning without masking the pipeline outcome. Initial log failure stops
+the run before extraction. A log left `running` means completion is unknown (for example after
+process termination); it is not proof that the database is unchanged. There is no automatic
+retry based solely on that status. Analytical report contents remain independent of timings.
+
+Report destinations are also checked against raw record paths already stored in the
+database, across all repositories. Destinations inside those run folders and existing
+hard-link aliases to raw records are rejected. This protects prior runs even if a later
+pipeline invocation uses a different `--raw-dir`.
+
+The loader accepts only positive integer issue numbers and derives record filenames from
+them, rather than following manifest-supplied paths. Resolved manifest/record paths must
+remain inside the selected run directory, and the database must be outside that directory.
+Relocated intact run folders remain supported. These checks assume a trusted local
+single-writer filesystem; they do not defend against another process changing links
+between validation and file access.
+
 To replay an existing extraction without fetching again:
 
 ```bash
@@ -31,6 +84,12 @@ remain on disk; stored raw paths point to the local preserved JSON. Keep each ru
 The database is a latest-known snapshot, not an event history. A sampled run does not
 delete issues absent from that run. API errors stop extraction; retry the command after
 resolving network or GitHub rate-limit errors. No credentials are required.
+
+Extraction follows GitHub pagination until the unique-issue limit or last page, filtering
+PRs and deduplicating IDs across pages. Each call has a 100-page safety budget and rejects
+malformed responses. HTTP errors and budget exhaustion fail the extraction rather than
+returning a partial dataset as a completed run. This does not guarantee a consistent
+point-in-time snapshot when issues change during pagination.
 
 ## Reproducible research signal report
 
