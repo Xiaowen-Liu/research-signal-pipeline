@@ -91,7 +91,29 @@ malformed responses. HTTP errors and budget exhaustion fail the extraction rathe
 returning a partial dataset as a completed run. This does not guarantee a consistent
 point-in-time snapshot when issues change during pagination.
 
-## Reproducible research signal report
+## Creation-window collection
+
+```bash
+python -m research_signal_pipeline.window --repository open-webui/open-webui --start 2026-11-28T00:00:00Z --end 2026-11-29T00:00:00Z --max-pages 100 --max-issues 10000
+```
+
+This separate extraction command selects `start <= created_at < end`, traversing all-state
+issues in descending creation order and filtering PRs. UTC offsets are normalized. It does
+not use `since`, which filters update time rather than creation time in GitHub's API.
+See [GitHub's issue API](https://docs.github.com/en/rest/issues/issues).
+
+The raw manifest records window bounds, pages fetched, budgets and traversal stop reason.
+`traversal_complete` means the API traversal reached below the lower bound or the last page;
+it does not guarantee a consistent historical snapshot or recovery of deleted/transferred
+issues. Changed creation ordering or exhausted budgets raises an error before a run is saved.
+An empty completed window is a valid extraction and its manifest is preserved.
+
+Replay the resulting run with the load command if needed. The existing accumulated-database
+report still describes the whole stored corpus, not this window: do not use it to compare
+windows. Window-scoped reporting and comparison are the next stage. This collector can be
+expensive for older windows because it starts from the newest issues.
+
+## Generate a corpus report
 
 ```bash
 python -m research_signal_pipeline.report --repository open-webui/open-webui
