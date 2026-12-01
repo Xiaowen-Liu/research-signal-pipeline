@@ -63,6 +63,13 @@ Interview focus: observability, state transitions, idempotency and recovery desi
 
 ## 3. Align sampling with an answerable research question
 
+Implemented first increment: a separate creation-window extraction CLI with explicit UTC
+half-open boundaries, API traversal metadata, deduplication and hard page/issue budgets.
+It refuses truncated traversals. Corpus reports remain unscoped to individual windows;
+window-specific raw-run reports and equal-duration comparisons are now implemented.
+Comparisons reject incomplete, mismatched, overlapping or out-of-window cohorts and
+report observed issue-volume changes with explicit survivorship/observation-time limits.
+
 Compare bounded recently-updated sampling with creation-time windows. Implement explicit
 UTC half-open creation windows and coverage metadata if they support a complete, bounded
 collection. Verify upstream API behavior before choosing the traversal strategy. Detect

@@ -70,7 +70,9 @@ def fetch_issues(
     return records[:limit]
 
 
-def save_raw_records(records: Iterable[dict[str, Any]], repository: str, output_dir: Path) -> Path:
+def save_raw_records(
+    records: Iterable[dict[str, Any]], repository: str, output_dir: Path, *, sampling: dict | None = None
+) -> Path:
     """Write each API record and a manifest beneath a timestamped run directory."""
     run_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     run_dir = output_dir / repository.replace("/", "__") / run_id
@@ -98,6 +100,7 @@ def save_raw_records(records: Iterable[dict[str, Any]], repository: str, output_
                 "ingested_at": datetime.now(UTC).isoformat(),
                 "record_count": len(manifest),
                 "records": manifest,
+                "sampling": sampling or {"mode": "recently_updated", "traversal_complete": False},
             },
             indent=2,
             sort_keys=True,

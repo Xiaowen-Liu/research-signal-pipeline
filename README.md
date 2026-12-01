@@ -91,7 +91,48 @@ malformed responses. HTTP errors and budget exhaustion fail the extraction rathe
 returning a partial dataset as a completed run. This does not guarantee a consistent
 point-in-time snapshot when issues change during pagination.
 
-## Reproducible research signal report
+## Creation-window collection
+
+```bash
+python -m research_signal_pipeline.window --repository open-webui/open-webui --start 2026-11-28T00:00:00Z --end 2026-11-29T00:00:00Z --max-pages 100 --max-issues 10000
+```
+
+This separate extraction command selects `start <= created_at < end`, traversing all-state
+issues in descending creation order and filtering PRs. UTC offsets are normalized. It does
+not use `since`, which filters update time rather than creation time in GitHub's API.
+See [GitHub's issue API](https://docs.github.com/en/rest/issues/issues).
+
+The raw manifest records window bounds, pages fetched, budgets and traversal stop reason.
+`traversal_complete` means the API traversal reached below the lower bound or the last page;
+it does not guarantee a consistent historical snapshot or recovery of deleted/transferred
+issues. Changed creation ordering or exhausted budgets raises an error before a run is saved.
+An empty completed window is a valid extraction and its manifest is preserved.
+
+Replay the resulting run with the load command if needed. The existing accumulated-database
+report still describes the whole stored corpus, not this window: do not use it to compare
+windows. This collector can be
+expensive for older windows because it starts from the newest issues.
+
+## Compare creation windows
+
+```bash
+python -m research_signal_pipeline.compare <earlier-run-folder> <later-run-folder> --output data/processed/window-comparison.json
+```
+
+The output path must be a new file outside both source runs; omit it to print JSON.
+Comparison validates each preserved raw run without reading the accumulated database.
+It requires completed creation-window traversal metadata, matching repositories, equal
+durations and ordered non-overlapping windows. Every normalized record must fall within
+the declared bounds. Duplicate manifest entries, PR records and inconsistent coverage
+metadata are rejected. A completed empty window is valid; relative change from zero is null.
+
+Reports contain per-window counts, missing-label counts, label shares and source links,
+plus absolute and relative changes in observed issue counts. Those are descriptive
+observations, not proof of pain-point growth or statistical significance. Deletions,
+transfers and different observation times can affect visibility and label maturity.
+These local manifests are validation inputs, not cryptographic proof of API completeness.
+
+## Generate a corpus report
 
 ```bash
 python -m research_signal_pipeline.report --repository open-webui/open-webui
