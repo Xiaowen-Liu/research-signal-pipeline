@@ -84,6 +84,12 @@ change after examining the data.
 
 ## 4. Deliver a useful research review workflow
 
+Implemented first increment: a full-window CSV evidence export with source links, temporal
+context, provenance, maintainer labels and separate blank reviewer judgment fields. Existing
+review files are never replaced, formula-like text is escaped and failure publication is
+tested. Independent researcher usability validation and a feedback-driven iteration remain
+outstanding; no user adoption or validated pain-point themes are claimed.
+
 Provide a small evidence-linked review artifact with denominators, missingness, review
 candidates and uncertainty. Keep maintainer labels separate from human-validated themes.
 Prefer a simple export before considering a UI. Do not introduce LLM classification merely
@@ -96,6 +102,11 @@ user feedback if obtained; do not claim validation before it happens.
 Interview focus: connecting data contracts and engineering decisions to a user's task.
 
 ## 5. Measure limits and prepare a reproducible release
+
+Implemented first increment: an offline, bounded synthetic benchmark in isolated temporary
+directories with per-stage timing samples/medians, dependency/environment metadata, database
+sizes and replay cardinality assertions. No timing thresholds are asserted in tests. It does
+not measure production throughput, network, memory, concurrency or cold-cache performance.
 
 Measure a bounded fixture workload and record environment, dataset size, elapsed time and
 memory where practical. Optimize only measured bottlenecks. Verify clean installation,
