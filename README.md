@@ -265,6 +265,24 @@ The database schema is bundled at `src/research_signal_pipeline/schema.sql` so a
 wheel installation works outside the source checkout. GitHub Actions runs tests and lint
 on Python 3.11 and 3.12, then builds and smoke-tests the installed wheel from another directory.
 
+## Measure a local baseline
+
+```bash
+python -m research_signal_pipeline.benchmark --issues 1000 --repeats 3 --output data/processed/benchmark.json
+```
+
+This offline command generates synthetic issues in a fresh temporary directory per repetition,
+times raw preservation, initial load, replay and report computation separately, then removes
+the fixtures. It verifies issue and label counts after replay. JSON records individual timing
+samples, medians, database sizes, workload parameters, Python/DuckDB versions and OS/architecture.
+It rejects an existing output and bounds the workload to 10,000 issues and ten repetitions.
+
+Run one benchmark at a time on an otherwise idle machine. These are warm-process local
+measurements, not cold-cache or production throughput guarantees. Fixture construction and
+invariant assertions are excluded from stage timings; initial loading includes schema creation;
+report timing excludes file publication. No HTTP latency, concurrency or memory usage is measured.
+Different machines, filesystems, dependency versions and background workloads affect results.
+
 ## Data limitations
 
 GitHub issues are a contributor-facing feedback channel, not a representative user survey. Results will describe the public issue corpus only. Labels, author association, and issue state reflect GitHub metadata rather than verified user demographics or product impact.

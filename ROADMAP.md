@@ -103,6 +103,11 @@ Interview focus: connecting data contracts and engineering decisions to a user's
 
 ## 5. Measure limits and prepare a reproducible release
 
+Implemented first increment: an offline, bounded synthetic benchmark in isolated temporary
+directories with per-stage timing samples/medians, dependency/environment metadata, database
+sizes and replay cardinality assertions. No timing thresholds are asserted in tests. It does
+not measure production throughput, network, memory, concurrency or cold-cache performance.
+
 Measure a bounded fixture workload and record environment, dataset size, elapsed time and
 memory where practical. Optimize only measured bottlenecks. Verify clean installation,
 CLI examples, offline tests and failure recovery from outside the checkout. Pin or constrain
