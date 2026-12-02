@@ -84,6 +84,12 @@ change after examining the data.
 
 ## 4. Deliver a useful research review workflow
 
+Implemented first increment: a full-window CSV evidence export with source links, temporal
+context, provenance, maintainer labels and separate blank reviewer judgment fields. Existing
+review files are never replaced, formula-like text is escaped and failure publication is
+tested. Independent researcher usability validation and a feedback-driven iteration remain
+outstanding; no user adoption or validated pain-point themes are claimed.
+
 Provide a small evidence-linked review artifact with denominators, missingness, review
 candidates and uncertainty. Keep maintainer labels separate from human-validated themes.
 Prefer a simple export before considering a UI. Do not introduce LLM classification merely

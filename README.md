@@ -132,6 +132,34 @@ observations, not proof of pain-point growth or statistical significance. Deleti
 transfers and different observation times can affect visibility and label maturity.
 These local manifests are validation inputs, not cryptographic proof of API completeness.
 
+## Export evidence for human review
+
+```bash
+python -m research_signal_pipeline.review <window-run-folder> --output data/processed/evidence-review.csv
+```
+
+This exports every issue in a validated completed creation window with source URL, title,
+creation time, observation-time state, maintainer labels, window bounds and raw-run provenance.
+Human fields start as `review_status=unreviewed`, blank `reviewer_theme` and blank
+`evidence_notes`. Labels are supplied as JSON within one CSV cell; they are not prefilled
+as researcher themes. No issue body or automatically inferred pain point is exported.
+
+Suggested review: open the source, distinguish the reported behavior from your interpretation,
+record a short supporting observation in `evidence_notes`, then assign a tentative theme if
+the evidence supports it. Use `review_status` such as reviewed or needs_context. Blank themes
+mean unassigned, not absence of a user problem. Keep contradictory examples and avoid treating
+the number of rows as representative user prevalence. This workflow has not yet been
+validated with an independent researcher.
+
+Output must be new and outside the source run. Publishing does not replace an existing file,
+even if one appears during export; generate a new filename for another review rather than
+overwriting annotations. Complete files are published through a same-directory hard link,
+so the destination filesystem must support hard links. Temporary files are cleaned on caught
+failure. CSV text beginning with formula/control prefixes is apostrophe-prefixed to reduce
+spreadsheet formula interpretation; raw JSON remains unchanged. Spreadsheet applications can
+handle CSV differently, so inspect imports before sharing. Edited review files are separate
+artifacts and are not automatically ingested back into the pipeline.
+
 ## Generate a corpus report
 
 ```bash
