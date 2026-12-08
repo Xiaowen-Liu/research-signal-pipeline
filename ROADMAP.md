@@ -1,16 +1,4 @@
-# Engineering and interview roadmap
-
-## Working agreement
-
-Proceed autonomously in small, reviewable changes and push to the working branch after
-relevant verification. Do not ask for routine implementation choices. Keep main protected
-from unrequested merges. Escalate only missing credentials, external blockers, destructive
-changes, or material scope changes. Report completed behavior, evidence and remaining limits.
-
-Interview preparation is part of delivery: explain the problem, alternatives, decision,
-failure modes and evidence for each substantial change. Never attribute AI-authored work
-or unmeasured production outcomes to the learner. Learning exercises are optional and do
-not block engineering progress.
+# Engineering roadmap
 
 ## Current baseline
 
@@ -40,9 +28,6 @@ Acceptance: each material finding has a reproducer, regression coverage and docu
 recovery or an explicit limitation. Existing data survives injected failures. Independent
 report generation cannot destroy preserved source evidence.
 
-Interview focus: invariants, trust boundaries, transactions versus file publication and
-the distinction between atomicity and durability.
-
 ## 2. Make runs observable and recoverable
 
 Implemented: CLI per-run JSON records with final stage, timestamps, duration, unique extraction
@@ -58,8 +43,6 @@ logging issue bodies or credentials. Define the record-count meanings before imp
 Acceptance: injected extraction, validation and publication failures can be distinguished;
 a user can identify the last successful report and recover without unnecessary API calls.
 Operational metadata must not change deterministic analytical results.
-
-Interview focus: observability, state transitions, idempotency and recovery design.
 
 ## 3. Align sampling with an answerable research question
 
@@ -79,9 +62,6 @@ Acceptance: boundary-time and pagination tests pass; reports distinguish complet
 from convenience samples. Compare equal-duration completed windows only when collection
 coverage supports it. Describe issue-volume changes, not user-population prevalence.
 
-Interview focus: API semantics, selection bias, temporal modeling and requirements that
-change after examining the data.
-
 ## 4. Deliver a useful research review workflow
 
 Implemented first increment: a full-window CSV evidence export with source links, temporal
@@ -98,8 +78,6 @@ to add AI to the project.
 Acceptance: a reviewer can trace each candidate to a source and explain the cohort, counts
 and limitations. Empty data is not interpreted as absence of user problems. Record actual
 user feedback if obtained; do not claim validation before it happens.
-
-Interview focus: connecting data contracts and engineering decisions to a user's task.
 
 ## 5. Measure limits and prepare a reproducible release
 
@@ -123,22 +101,11 @@ Acceptance: documented measurements are reproducible, all relevant CI checks pas
 new user can run the documented flow. Release notes state the single-writer assumption,
 sampling limitations and unsupported workloads.
 
-Interview focus: performance measurement, packaging, compatibility and scoped guarantees.
+## 6. Complete release acceptance
 
-## 6. Assemble an honest interview case study
-
-Implemented first increment: `docs/INTERVIEW.md` links actual decisions, failure tests and
-measured local results to a project walkthrough and practice prompts. Installed-wheel CI now
-exercises offline end-to-end workflows outside the source checkout. Learner mastery and
-independent usability evidence remain unverified and are explicitly distinguished from CI.
-
-Prepare a two-minute project explanation, an architecture walkthrough and several decision
-records grounded in actual changes. Include a failure/recovery demonstration and tradeoffs
-for DuckDB, raw retention, snapshot loading and sampling. Identify which decisions the
-learner can independently explain, debug and change; do not infer this from passing CI.
-
-Acceptance: claims link to code, tests or measurements; limitations are explicit. Provide
-optional exercises and follow-up questions without holding normal delivery for answers.
+Verify installed-package workflows outside the source checkout, including offline end-to-end
+acceptance and failure recovery. Record supported scenarios, validation evidence and remaining
+operational limits. Independent usability validation remains outstanding.
 
 ## Change completion gate
 
