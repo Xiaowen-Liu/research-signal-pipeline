@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e '.[dev]'
-      - run: ruff check src tests
+      - run: ruff check src tests scripts
       - run: pytest -q
       - name: Build and install wheel
         run: |
@@ -27,6 +27,4 @@ jobs:
       - name: Verify installed package outside checkout
         working-directory: /tmp
         run: |
-          /tmp/pipeline-wheel/bin/python -c "from pathlib import Path; from research_signal_pipeline.database import initialize_database; initialize_database(Path('wheel-smoke.duckdb'))"
-          /tmp/pipeline-wheel/bin/python -m research_signal_pipeline.run --help
-          /tmp/pipeline-wheel/bin/python -m research_signal_pipeline.report --help
+          /tmp/pipeline-wheel/bin/python "$GITHUB_WORKSPACE/scripts/smoke_installed.py"

@@ -291,6 +291,19 @@ invariant assertions are excluded from stage timings; initial loading includes s
 report timing excludes file publication. No HTTP latency, concurrency or memory usage is measured.
 Different machines, filesystems, dependency versions and background workloads affect results.
 
+## Installed-package acceptance and interview walkthrough
+
+CI installs the built wheel into a separate environment and runs
+`scripts/smoke_installed.py` outside the checkout. The offline acceptance flow verifies
+replay, deterministic corpus reports, window comparison, review CSV export, a small benchmark
+and pipeline diagnostics using synthetic fixtures and a simulated API. It checks that the
+imported package comes from the installation environment. It does not validate real GitHub
+availability or independent user usability.
+
+See [`docs/INTERVIEW.md`](docs/INTERVIEW.md) for the project walkthrough, decision tradeoffs,
+failure demonstrations, measured performance and unanswered readiness questions. It explicitly
+distinguishes AI-assisted implementation from demonstrated learner ownership.
+
 ## Data limitations
 
 GitHub issues are a contributor-facing feedback channel, not a representative user survey. Results will describe the public issue corpus only. Labels, author association, and issue state reflect GitHub metadata rather than verified user demographics or product impact.

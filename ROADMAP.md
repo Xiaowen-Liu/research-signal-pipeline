@@ -127,6 +127,11 @@ Interview focus: performance measurement, packaging, compatibility and scoped gu
 
 ## 6. Assemble an honest interview case study
 
+Implemented first increment: `docs/INTERVIEW.md` links actual decisions, failure tests and
+measured local results to a project walkthrough and practice prompts. Installed-wheel CI now
+exercises offline end-to-end workflows outside the source checkout. Learner mastery and
+independent usability evidence remain unverified and are explicitly distinguished from CI.
+
 Prepare a two-minute project explanation, an architecture walkthrough and several decision
 records grounded in actual changes. Include a failure/recovery demonstration and tradeoffs
 for DuckDB, raw retention, snapshot loading and sampling. Identify which decisions the
