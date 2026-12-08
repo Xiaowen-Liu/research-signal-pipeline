@@ -267,6 +267,14 @@ on Python 3.11 and 3.12, then builds and smoke-tests the installed wheel from an
 
 ## Measure a local baseline
 
+The loader prefetches stored rows and labels only for incoming IDs within its transaction.
+It skips row/label writes only when every stored field (including ingestion timestamp and
+raw provenance) and the normalized label set match. Same timestamps alone are insufficient:
+body/label corrections and relocated evidence still update. Older snapshots and identity
+conflicts retain their previous handling. Input normalization and source-file reads still
+run on every replay; this is not a manifest-only cache. Prefetch adds memory proportional
+to incoming records and their labels; no unbounded corpus scan is performed.
+
 ```bash
 python -m research_signal_pipeline.benchmark --issues 1000 --repeats 3 --output data/processed/benchmark.json
 ```

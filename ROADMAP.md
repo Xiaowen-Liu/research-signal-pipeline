@@ -108,6 +108,11 @@ directories with per-stage timing samples/medians, dependency/environment metada
 sizes and replay cardinality assertions. No timing thresholds are asserted in tests. It does
 not measure production throughput, network, memory, concurrency or cold-cache performance.
 
+Measured follow-up: eliminate unchanged replay mutations by comparing all incoming fields
+and labels against transaction-scoped stored rows. Regression tests verify no DML on identical
+replay and preserve same-timestamp corrections, provenance relocation, stale-snapshot handling
+and identity-conflict rollback. Matching timestamps alone are never treated as a cache hit.
+
 Measure a bounded fixture workload and record environment, dataset size, elapsed time and
 memory where practical. Optimize only measured bottlenecks. Verify clean installation,
 CLI examples, offline tests and failure recovery from outside the checkout. Pin or constrain

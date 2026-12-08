@@ -135,3 +135,59 @@ def test_identity_conflict_rolls_back_entire_batch(tmp_path):
         load_run(run, database)
     with duckdb.connect(str(database)) as connection:
         assert connection.execute("SELECT issue_id FROM issues").fetchall() == [(1,)]
+
+
+@pytest.mark.parametrize("change", ["body", "labels", "provenance"])
+def test_same_timestamp_does_not_hide_changed_payload_or_provenance(tmp_path, change):
+    run = make_run(tmp_path)
+    database = tmp_path / "signals.duckdb"
+    load_run(run, database)
+    if change == "provenance":
+        import shutil
+        copied = tmp_path / "relocated"
+        shutil.copytree(run, copied)
+        run = copied
+    else:
+        path = run / "issues/1.json"
+        record = json.loads(path.read_text())
+        record[change] = "new body" if change == "body" else [{"name": "changed"}]
+        path.write_text(json.dumps(record))
+    load_run(run, database)
+    with duckdb.connect(str(database)) as connection:
+        if change == "body":
+            assert connection.execute("SELECT body FROM issues").fetchone() == ("new body",)
+        elif change == "labels":
+            assert connection.execute("SELECT label FROM issue_labels").fetchall() == [("changed",)]
+        else:
+            assert connection.execute("SELECT raw_json_path FROM issues").fetchone() == (
+                str((run / "issues/1.json").resolve()),)
+
+
+def test_unchanged_replay_emits_no_row_mutations(tmp_path, monkeypatch):
+    run = make_run(tmp_path)
+    database = tmp_path / "signals.duckdb"
+    load_run(run, database)
+    real_connect = duckdb.connect
+    statements = []
+
+    class RecordingConnection:
+        def __init__(self, *args, **kwargs):
+            self.connection = real_connect(*args, **kwargs)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            self.connection.close()
+
+        def execute(self, sql, *args):
+            statements.append(sql)
+            return self.connection.execute(sql, *args)
+
+        def executemany(self, sql, *args):
+            statements.append(sql)
+            return self.connection.executemany(sql, *args)
+
+    monkeypatch.setattr(duckdb, "connect", RecordingConnection)
+    assert load_run(run, database) == 1
+    assert not any(sql.startswith(("INSERT", "UPDATE", "DELETE")) for sql in statements)

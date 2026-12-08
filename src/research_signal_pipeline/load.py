@@ -83,18 +83,35 @@ def load_run(run_dir: Path, database_path: Path) -> int:
     if database_path.resolve().is_relative_to(run_dir.resolve()):
         raise ValueError("Database must be outside the raw run directory")
     rows, labels = normalize_run(run_dir)
+    labels_by_id: dict[int, list[tuple]] = {}
+    for label in labels:
+        labels_by_id.setdefault(label[0], []).append(label)
     initialize_database(database_path)
     with duckdb.connect(str(database_path)) as connection:
         connection.execute("BEGIN TRANSACTION")
         try:
+            existing_rows = {}
+            existing_labels: dict[int, set[str]] = {}
+            if rows:
+                ids = [row[0] for row in rows]
+                placeholders = ",".join("?" for _ in ids)
+                existing_rows = {row[0]: row for row in connection.execute(
+                    f"SELECT * FROM issues WHERE issue_id IN ({placeholders})", ids
+                ).fetchall()}
+                for issue_id, label in connection.execute(
+                    f"SELECT issue_id, label FROM issue_labels WHERE issue_id IN ({placeholders})", ids
+                ).fetchall():
+                    existing_labels.setdefault(issue_id, set()).add(label)
             for row in rows:
-                existing = connection.execute(
-                    "SELECT updated_at, ingested_at, repository, source_url, created_at "
-                    "FROM issues WHERE issue_id = ?", [row[0]]
-                ).fetchone()
-                if existing and existing[2:] != (row[1], row[7], row[5]):
+                existing = existing_rows.get(row[0])
+                if existing and (existing[1], existing[7], existing[5]) != (row[1], row[7], row[5]):
                     raise ValueError("Issue identity conflicts with stored provenance")
-                if existing and existing[:2] > (row[6], row[10]):
+                if existing and (existing[6], existing[10]) > (row[6], row[10]):
+                    continue
+                issue_labels = labels_by_id.get(row[0], [])
+                if existing == row and existing_labels.get(row[0], set()) == {
+                    label for _, label in issue_labels
+                }:
                     continue
                 connection.execute("DELETE FROM issue_labels WHERE issue_id = ?", [row[0]])
                 connection.execute(
@@ -105,7 +122,6 @@ def load_run(run_dir: Path, database_path: Path) -> int:
                     "comments_count=excluded.comments_count, ingested_at=excluded.ingested_at, "
                     "raw_json_path=excluded.raw_json_path", row
                 )
-                issue_labels = [label for label in labels if label[0] == row[0]]
                 if issue_labels:
                     connection.executemany("INSERT INTO issue_labels VALUES (?, ?)", issue_labels)
             connection.execute("COMMIT")
