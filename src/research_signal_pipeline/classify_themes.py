@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import random
 from pathlib import Path
 
 import duckdb
@@ -66,6 +67,8 @@ def main():
     parser.add_argument("--model", required=True, help="Model ID supported by the chosen provider")
     parser.add_argument("--codebook", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--order-trials", type=int, choices=(3, 4, 5))
+    parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     if args.output.exists() or args.output.is_symlink():
         parser.error("Output must be a new file")
@@ -87,16 +90,38 @@ def main():
             base_url = "https://api.anthropic.com"
             headers = {"x-api-key": key, "anthropic-version": "2023-06-01"}
         with httpx.Client(base_url=base_url, headers=headers, trust_env=False, timeout=120) as client:
-            predictions = classify(
-                args.database, args.repository, codebook, args.model, client, provider=args.provider
-            )
+            if args.order_trials is None:
+                predictions = classify(
+                    args.database, args.repository, codebook, args.model, client,
+                    provider=args.provider,
+                )
+            else:
+                if len(codebook) < 3:
+                    parser.error("Order trials require at least three codes")
+                rng = random.Random(args.seed)
+                orders = []
+                while len(orders) < args.order_trials:
+                    order = rng.sample(sorted(codebook), len(codebook))
+                    if order not in orders:
+                        orders.append(order)
+                trials = []
+                for order in orders:
+                    result = classify(
+                        args.database, args.repository, {key: codebook[key] for key in order},
+                        args.model, client, provider=args.provider,
+                    )
+                    trials.append({"order": order, "predictions": result})
+                predictions = {
+                    "provider": args.provider, "model": args.model, "seed": args.seed,
+                    "trials": trials,
+                }
         with args.output.open("x", encoding="utf-8") as handle:
             json.dump(predictions, handle, ensure_ascii=False, indent=2)
     except httpx.HTTPError:
         parser.exit(2, f"{args.provider} request failed. Check service access and model ID.\n")
     except (ValueError, OSError, duckdb.Error) as error:
         parser.exit(2, f"{error}\n")
-    print(f"Saved {len(predictions)} predictions")
+    print(f"Saved classification results to {args.output}")
 
 
 if __name__ == "__main__":
