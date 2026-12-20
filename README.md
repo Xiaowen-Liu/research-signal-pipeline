@@ -34,6 +34,20 @@ with duckdb.connect("data/processed/signals.duckdb", read_only=True) as db:
 PY
 ```
 
+## Evaluate model themes
+
+Import reviewed rows with `python -m research_signal_pipeline.ingest_review REVIEW.csv --database signals.duckdb`.
+Use a local Ollama installation with an installed local model. Prepare a JSON object mapping each
+theme to its definition, including `""` for no supported theme. Fix the codebook before evaluating
+and use the same theme names in human coding and model predictions.
+
+```sh
+python -m research_signal_pipeline.classify_themes --database signals.duckdb --repository owner/repo --model LOCAL_MODEL --codebook codebook.json --output predictions.json
+python -m research_signal_pipeline.evaluate_themes predictions.json --database signals.duckdb --repository owner/repo
+```
+
+See the [API provider guide](docs/theme-provider.md) and [order stability guide](docs/order-stability.md).
+
 ## Limits
 
 - Public issues represent visible reports from contributors. Maintainer labels are metadata, and human and model themes require separate evaluation.
