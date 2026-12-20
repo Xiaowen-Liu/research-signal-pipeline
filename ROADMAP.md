@@ -7,7 +7,7 @@
 - Replay, stale-snapshot protection, source identity checks and rollback tests.
 - Repository-scoped JSON reports with explicit sampling limitations.
 - One-command extraction, load and report flow; atomic report replacement and recovery guidance.
-- Wheel packaging and Python 3.11/3.12 CI. The latest verified revision has 37 passing tests.
+- Wheel packaging and Python 3.11/3.12 CI. Tests run in CI on every push.
 
 This is a local single-writer tool. Current evidence does not establish production scale,
 representative user pain points, persistent impact or unbiased growth trends.
