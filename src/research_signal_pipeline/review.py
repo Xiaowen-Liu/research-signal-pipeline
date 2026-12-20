@@ -12,7 +12,8 @@ from research_signal_pipeline.load import normalize_run
 
 FIELDS = ["repository", "issue_id", "source_url", "title", "created_at_utc", "state_at_observation",
           "maintainer_labels_json", "window_start_inclusive_utc", "window_end_exclusive_utc",
-          "observed_at_utc", "raw_run", "review_status", "reviewer_theme", "evidence_notes"]
+          "observed_at_utc", "raw_run", "review_status", "reviewer_theme", "evidence_notes",
+          "review_seconds"]
 
 
 def csv_text(value: str) -> str:
@@ -48,7 +49,7 @@ def export_review(run: Path, output: Path) -> int:
                     "window_start_inclusive_utc": report["start_inclusive_utc"],
                     "window_end_exclusive_utc": report["end_exclusive_utc"],
                     "observed_at_utc": report["observed_at_utc"], "raw_run": report["raw_run"],
-                    "review_status": "unreviewed", "reviewer_theme": "", "evidence_notes": "",
+                    "review_status": "unreviewed", "reviewer_theme": "", "evidence_notes": "", "review_seconds": "",
                 }
                 writer.writerow({key: csv_text(value) for key, value in values.items()})
             handle.flush()

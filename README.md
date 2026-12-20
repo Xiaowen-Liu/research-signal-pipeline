@@ -34,6 +34,20 @@ with duckdb.connect("data/processed/signals.duckdb", read_only=True) as db:
 PY
 ```
 
+## Code issues by hand
+
+Export a window for review, then open it in a local coding page:
+
+```sh
+python -m research_signal_pipeline.review RUN_FOLDER --output review.csv
+python -m research_signal_pipeline.review_app review.csv --codebook codebook.json
+```
+
+The page shows one issue at a time. Press `1`–`9` to pick a theme, `0` for no supported theme,
+and `Enter` to save and move on. Every save goes straight to the CSV, and active time per issue is
+recorded in `review_seconds`. Model predictions are never shown. See the
+[review tool guide](docs/review-tool.md).
+
 ## Evaluate model themes
 
 Import reviewed rows with `python -m research_signal_pipeline.ingest_review REVIEW.csv --database signals.duckdb`.
@@ -46,7 +60,9 @@ python -m research_signal_pipeline.classify_themes --database signals.duckdb --r
 python -m research_signal_pipeline.evaluate_themes predictions.json --database signals.duckdb --repository owner/repo
 ```
 
-See the [API provider guide](docs/theme-provider.md) and [order stability guide](docs/order-stability.md).
+The report includes per-theme precision and recall, a confusion matrix, top-theme recall for a
+brief and issue-level bootstrap intervals; see [evaluation metrics](docs/evaluation-metrics.md).
+Also see the [API provider guide](docs/theme-provider.md) and [order stability guide](docs/order-stability.md).
 
 ## Limits
 
