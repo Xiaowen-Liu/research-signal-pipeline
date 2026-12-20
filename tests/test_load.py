@@ -107,9 +107,13 @@ def test_older_snapshot_does_not_restore_old_labels(tmp_path):
     database = tmp_path / "signals.duckdb"
     load_run(new_run, database)
     load_run(old_run, database)
+    load_run(old_run, database)
     with duckdb.connect(str(database)) as connection:
         assert connection.execute("SELECT state FROM issues").fetchall() == [("closed",)]
         assert connection.execute("SELECT label FROM issue_labels").fetchall() == [("resolved",)]
+        assert connection.execute(
+            "SELECT state, labels FROM issue_snapshots ORDER BY updated_at"
+        ).fetchall() == [("open", '["bug"]'), ("closed", '["resolved"]')]
 
 
 def test_identity_conflict_rolls_back_entire_batch(tmp_path):

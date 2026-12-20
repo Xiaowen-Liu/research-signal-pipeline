@@ -124,6 +124,31 @@ def load_run(run_dir: Path, database_path: Path) -> int:
                 )
                 if issue_labels:
                     connection.executemany("INSERT INTO issue_labels VALUES (?, ?)", issue_labels)
+            if rows:
+                saved = {
+                    row[:3]: row[3:] for row in connection.execute(
+                        "SELECT issue_id, ingested_at, raw_json_path, updated_at, state, labels "
+                        "FROM issue_snapshots WHERE ingested_at = ?", [rows[0][10]]
+                    ).fetchall()
+                }
+                snapshots = []
+                for row in rows:
+                    labels_json = json.dumps([label for _, label in labels_by_id.get(row[0], [])])
+                    if saved.get((row[0], row[10], row[11])) != (row[6], row[4], labels_json):
+                        snapshots.append((row[0], row[10], row[11], row[1], row[7], row[5],
+                                          row[6], row[4], labels_json))
+            else:
+                snapshots = []
+            if snapshots:
+                connection.executemany(
+                    "INSERT INTO issue_snapshots VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                    "ON CONFLICT (issue_id, ingested_at, raw_json_path) DO UPDATE SET "
+                    "updated_at = excluded.updated_at, state = excluded.state, labels = excluded.labels "
+                    "WHERE issue_snapshots.updated_at IS DISTINCT FROM excluded.updated_at "
+                    "OR issue_snapshots.state IS DISTINCT FROM excluded.state "
+                    "OR issue_snapshots.labels IS DISTINCT FROM excluded.labels",
+                    snapshots,
+                )
             connection.execute("COMMIT")
         except Exception:
             connection.execute("ROLLBACK")
