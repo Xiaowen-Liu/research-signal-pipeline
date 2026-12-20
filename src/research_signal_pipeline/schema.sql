@@ -18,3 +18,9 @@ CREATE TABLE IF NOT EXISTS issue_labels (
     label VARCHAR NOT NULL,
     PRIMARY KEY (issue_id, label)
 );
+
+CREATE TABLE IF NOT EXISTS issue_themes (
+    issue_id BIGINT PRIMARY KEY REFERENCES issues(issue_id),
+    reviewer_theme VARCHAR NOT NULL,
+    evidence_notes VARCHAR NOT NULL
+);
