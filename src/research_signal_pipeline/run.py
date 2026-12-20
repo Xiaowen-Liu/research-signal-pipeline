@@ -11,6 +11,7 @@ from uuid import uuid4
 import httpx
 
 from research_signal_pipeline.extract import DEFAULT_REPOSITORY, fetch_issues, save_raw_records
+from research_signal_pipeline.github_http import cli_network_errors, github_client
 from research_signal_pipeline.load import load_run
 from research_signal_pipeline.output import (
     validate_evidence_output,
@@ -118,8 +119,7 @@ def main() -> None:
     args = parser.parse_args()
     if args.limit < 1:
         parser.error("--limit must be at least 1")
-    with httpx.Client(headers={"Accept": "application/vnd.github+json",
-                               "User-Agent": "research-signal-pipeline"}, timeout=30) as client:
+    with cli_network_errors(), github_client() as client:
         summary = run_pipeline(
             args.repository, args.limit, args.raw_dir, args.database, args.report, client,
             run_log=args.run_log or Path("data/processed/runs") / f"{uuid4().hex}.json",

@@ -8,6 +8,7 @@ from pathlib import Path
 import httpx
 
 from research_signal_pipeline.extract import GITHUB_API_URL, save_raw_records
+from research_signal_pipeline.github_http import cli_network_errors, github_client
 
 
 def utc_time(value: str) -> datetime:
@@ -71,8 +72,7 @@ def main() -> None:
     parser.add_argument("--max-issues", type=int, default=10000)
     parser.add_argument("--output-dir", type=Path, default=Path("data/raw"))
     args = parser.parse_args()
-    with httpx.Client(headers={"Accept": "application/vnd.github+json",
-                               "User-Agent": "research-signal-pipeline"}, timeout=30) as client:
+    with cli_network_errors(), github_client() as client:
         records, sampling = fetch_window(args.repository, args.start, args.end, client,
                                          max_pages=args.max_pages, max_issues=args.max_issues)
     run = save_raw_records(records, args.repository, args.output_dir, sampling=sampling)
