@@ -332,3 +332,18 @@ Different machines, filesystems, dependency versions and background workloads af
 
 GitHub issues are a contributor-facing feedback channel, not a representative user survey. Results will describe the public issue corpus only. Labels, author association, and issue state reflect GitHub metadata rather than verified user demographics or product impact.
 
+## Evaluate local model themes
+
+Import reviewed rows with `python -m research_signal_pipeline.ingest_review REVIEW.csv --database signals.duckdb`.
+Use a local Ollama installation with an installed local model. Prepare a JSON object mapping each
+theme to its definition, including `""` for no supported theme. Fix the codebook before evaluating
+and use the same theme names in human coding and model predictions.
+
+```sh
+python -m research_signal_pipeline.classify_themes --database signals.duckdb --repository owner/repo --model LOCAL_MODEL --codebook codebook.json --output predictions.json
+python -m research_signal_pipeline.evaluate_themes predictions.json --database signals.duckdb --repository owner/repo
+```
+
+The classifier sends issue titles and bodies plus the codebook to the local service. Human labels
+and notes stay in DuckDB. Use a local model rather than an Ollama cloud model if the issue text
+must stay on the machine. Save the model version and codebook with the evaluation locally.
