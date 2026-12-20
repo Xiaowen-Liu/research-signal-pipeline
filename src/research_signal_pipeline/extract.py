@@ -12,6 +12,8 @@ from typing import Any
 
 import httpx
 
+from research_signal_pipeline.github_http import cli_network_errors, github_client
+
 GITHUB_API_URL = "https://api.github.com"
 DEFAULT_REPOSITORY = "open-webui/open-webui"
 DEFAULT_LIMIT = 200
@@ -120,8 +122,7 @@ def main() -> None:
     if args.limit < 1:
         parser.error("--limit must be at least 1")
 
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "research-signal-pipeline"}
-    with httpx.Client(headers=headers, timeout=30.0, follow_redirects=True) as client:
+    with cli_network_errors(), github_client() as client:
         records = fetch_issues(args.repository, args.limit, client)
 
     run_dir = save_raw_records(records, args.repository, args.output_dir)

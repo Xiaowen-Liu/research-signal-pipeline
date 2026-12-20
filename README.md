@@ -2,19 +2,56 @@
 
 A small, reproducible data pipeline that turns public product feedback into structured research signals.
 
-This is a 10-day learning experiment in data quality, provenance, and product-facing analysis. It is **not** a production analytics platform and does not use company data, private data, or credentials.
+This is a 10-day learning experiment in data quality, provenance, and product-facing analysis. It is **not** a production analytics platform and uses public data only. Optional GitHub authentication can increase API quota.
 
 ## Run locally
 
-Requires Python 3.11 or newer. From a source checkout:
+Requires Python 3.11 or newer. Check `python3 --version` first; use a supported interpreter if your default is older. From a source checkout on macOS/Linux:
 
 ```bash
-python3.11 -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
-pip install -e '.[dev]'
+python -m pip install -e '.[dev]'
 python -m research_signal_pipeline.run --repository open-webui/open-webui --limit 200
 pytest -q
 ```
+
+On Windows PowerShell, check `py -3 --version` is at least 3.11, then use the virtual
+environment's Python directly (no activation or execution-policy change needed):
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m research_signal_pipeline.run --limit 200
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+Windows instructions are provided, but automated CI currently runs on Linux. Review CSV
+publication requires a writable filesystem with hard-link support; choose a local compatible
+filesystem if a network/removable destination does not support it.
+
+## Optional GitHub authentication and network errors
+
+All three network commands (`run`, `extract`, `window`) read `GITHUB_TOKEN` when supplied.
+Set it in your process environment using a trusted secret manager or hidden shell prompt;
+do not put tokens in repository files, command arguments or shared logs. No token is needed
+for public data, but unauthenticated quota is shared by the requesting IP and can be exhausted
+by larger windows or other users. Authentication does not bypass proxies/firewalls or secondary
+limits. Use only the access needed for public-repository reads.
+
+The token is attached only to HTTPS requests to `api.github.com`; cross-host redirects do not
+receive it. HTTP and transport failures print a concise diagnostic to stderr and exit with
+code 2. A 401 suggests checking/unsetting the token. A 403 with rate-limit evidence or a 429
+prints a rate-limit message and any usable retry/reset hint; a generic 403 describes access
+or network-policy possibilities without declaring it a quota failure. No response bodies,
+request URLs or credentials are included in these diagnostics. There is no automatic retry
+loop: resolve the cause or wait for the limit to reset, then rerun. The pipeline writes its
+failed extraction status before the CLI formats the error.
+
+See [GitHub rate-limit guidance](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api).
+A 100-page traversal budget is a safety bound, not an available-quota guarantee. A smaller
+budget may deliberately fail an incomplete older-window traversal rather than produce a
+misleading partial window.
 
 The run command now produces raw JSON, the DuckDB snapshot and
 `data/processed/report.json` in one invocation. Its JSON console summary distinguishes
@@ -83,7 +120,7 @@ remain on disk; stored raw paths point to the local preserved JSON. Keep each ru
 
 The database is a latest-known snapshot, not an event history. A sampled run does not
 delete issues absent from that run. API errors stop extraction; retry the command after
-resolving network or GitHub rate-limit errors. No credentials are required.
+resolving network or GitHub rate-limit errors. Credentials are optional for public data; see the authentication guidance above.
 
 Extraction follows GitHub pagination until the unique-issue limit or last page, filtering
 PRs and deduplicating IDs across pages. Each call has a 100-page safety budget and rejects

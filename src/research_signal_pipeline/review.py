@@ -66,7 +66,13 @@ def main() -> None:
     parser.add_argument("run", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    count = export_review(args.run, args.output)
+    try:
+        count = export_review(args.run, args.output)
+    except OSError:
+        raise SystemExit(
+            "Review CSV could not be published. Choose a new writable output path on a local "
+            "filesystem that supports hard links. Existing reviewer files are not replaced."
+        ) from None
     print(f"Exported {count} unreviewed evidence rows to {args.output}")
 
 

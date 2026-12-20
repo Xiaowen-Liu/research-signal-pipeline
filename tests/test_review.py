@@ -72,3 +72,20 @@ def test_export_rejects_source_run_destination(tmp_path):
     run = window(tmp_path)
     with pytest.raises(ValueError, match="outside"):
         export_review(run, run / "review.csv")
+
+
+def test_cli_explains_unsupported_filesystem(tmp_path, monkeypatch):
+    from research_signal_pipeline.review import main
+
+    run = window(tmp_path)
+    output = tmp_path / "review.csv"
+    monkeypatch.setattr("sys.argv", ["review", str(run), "--output", str(output)])
+
+    def unsupported(*args):
+        raise OSError("link unsupported")
+
+    monkeypatch.setattr(os, "link", unsupported)
+    with pytest.raises(SystemExit, match="supports hard links"):
+        main()
+    assert not output.exists()
+    assert not list(tmp_path.glob(".review-*"))
