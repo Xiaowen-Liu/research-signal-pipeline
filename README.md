@@ -118,7 +118,7 @@ and labels in one transaction. Older snapshots cannot overwrite newer data. Raw 
 remain on disk; stored raw paths point to the local preserved JSON. Keep each run's
 `manifest.json` and `issues/` folder together when moving or replaying it.
 
-The database is a latest-known snapshot, not an event history. A sampled run does not
+The `issues` table stores the latest known state. Each successful load also stores issue observations in `issue_snapshots`, including state, labels, collection time and raw evidence location. Replay earlier preserved runs to populate historical observations. Gaps between observations do not establish when issue states changed. A sampled run does not
 delete issues absent from that run. API errors stop extraction; retry the command after
 resolving network or GitHub rate-limit errors. Credentials are optional for public data; see the authentication guidance above.
 

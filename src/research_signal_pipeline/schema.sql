@@ -24,3 +24,16 @@ CREATE TABLE IF NOT EXISTS issue_themes (
     reviewer_theme VARCHAR NOT NULL,
     evidence_notes VARCHAR NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS issue_snapshots (
+    issue_id BIGINT NOT NULL,
+    ingested_at TIMESTAMP NOT NULL,
+    raw_json_path VARCHAR NOT NULL,
+    repository VARCHAR NOT NULL,
+    source_url VARCHAR NOT NULL,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL,
+    state VARCHAR NOT NULL CHECK (state IN ('open', 'closed')),
+    labels JSON NOT NULL,
+    PRIMARY KEY (issue_id, ingested_at, raw_json_path)
+);
