@@ -2,6 +2,10 @@
 
 Turn public GitHub feedback into traceable research evidence with DuckDB, time-window comparisons and theme coding.
 
+## Agent environment demo
+
+Run the offline [GitHub feedback triage environment](docs/triage-environment.md) to see how an agent assigns themes, links duplicates, routes uncertain issues to review, and earns a verifiable reward.
+
 ## Quick start
 
 From a checkout, use Python 3.11 or newer:
